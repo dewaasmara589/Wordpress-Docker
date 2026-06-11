@@ -1,0 +1,44 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: always #lebih baik pakai always untuk productin daripada unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME} #1 harus sama
+      MYSQL_USER: ${DB_USER} #2 harus sama
+      MYSQL_PASSWORD: ${DB_PASSWORD} #3 harus sama
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - ./db_data:/var/lib/mysql
+
+  wordpress:
+    ports: []              # hapus port langsung ke publik
+    expose:
+      - "80"               # hanya nginx yang bisa akses
+
+  phpmyadmin:
+    restart: unless-stopped
+    ports: []              # TUTUP dari publik - keamanan!
+    expose:
+      - "80"               # hanya bisa diakses lewat nginx + basic auth
+
+  nginx:
+    image: nginx:alpine
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+      - ./wp_content:/var/www/html/wp_content:ro   # static files langsung dari nginx
+    depends_on:
+      - wordpress
+
+  certbot:
+    image: certbot/certbot
+    restart: unless-stopped
+    volumes:
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done;'"

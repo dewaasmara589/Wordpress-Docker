@@ -1,0 +1,42 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: always #lebih baik pakai always untuk productin daripada unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME} #1 harus sama
+      MYSQL_USER: ${DB_USER} #2 harus sama
+      MYSQL_PASSWORD: ${DB_PASSWORD} #3 harus sama
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - ./db_data:/var/lib/mysql
+
+  wordpress:
+    image: wordpress:latest
+    restart: always
+    ports:
+      - "${WP_PORT}:80"
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: ${DB_NAME} #1
+      WORDPRESS_DB_USER: ${DB_USER} #2
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD} #3
+    volumes:
+      - ./wp_content:/var/www/html/wp-content # mirroring file wordpress ke local
+    depends_on:
+      - db
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    restart: unless-stopped
+    ports:
+      - "${PMA_PORT}:80"
+    environment:
+      PMA_HOST: db
+      PMA_USER: ${DB_USER}
+      PMA_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      - db
+
+volumes:
+  db_data:
+  wp_content:

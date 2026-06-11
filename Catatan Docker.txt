@@ -1,0 +1,45 @@
+#---------------------------------------------------------
+#CATATAN
+
+# To Run it (developing) = -d berfungsi untuk menjalankan proses di latar belakang (detached mode)
+docker compose up -d
+
+# To Run it (production / publish)
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+# See running containers
+docker compose ps
+
+# See logs
+docker compose logs -f
+
+# Stop containers (keeps data)
+docker compose down
+
+# Stop and delete all data
+docker compose down -v
+
+# Menghapus semua image
+docker compose down --rmi all
+
+# Sandi Wordpress
+Dewaputra@0153
+
+export database ke .sql
+docker compose exec db mysqldump \
+  -u wpuser -psecret123 wordpress > ./backup/db-backup.sql
+
+
+# PRODUCTION !!!!!
+# Pertama kali — ambil SSL certificate
+docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm certbot \
+  certonly --webroot --webroot-path /var/www/certbot \
+  -d domain-kamu.com -d www.domain-kamu.com \
+  --email email-kamu@gmail.com --agree-tos --no-eff-email
+
+# Buat password untuk phpMyAdmin
+docker compose -f docker-compose.yml -f docker-compose.prod.yml exec nginx \
+  sh -c "apk add apache2-utils && htpasswd -c /etc/nginx/.htpasswd admin"
+
+# Jalankan semua service
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
